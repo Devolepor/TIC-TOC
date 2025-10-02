@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظم المهام اليومية</title>
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981'
+                    },
+                    borderRadius: {
+                        'none': '0px',
+                        'sm': '4px',
+                        DEFAULT: '8px',
+                        'md': '12px',
+                        'lg': '16px',
+                        'xl': '20px',
+                        '2xl': '24px',
+                        '3xl': '32px',
+                        'full': '9999px',
+                        'button': '8px'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        :where([class^="ri-"])::before {
+            content: "\f3c2";
+        }
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+        
+        .task-item {
+            transition: all 0.3s ease;
+        }
+        
+        .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .completed-task {
+            opacity: 0.6;
+        }
+        
+        .completed-task .task-title {
+            text-decoration: line-through;
+        }
+        
+        .priority-high {
+            border-right: 4px solid #EF4444;
+        }
+        
+        .priority-medium {
+            border-right: 4px solid #F59E0B;
+        }
+        
+        .priority-low {
+            border-right: 4px solid #10B981;
+        }
+        
+        .dark-mode {
+            background-color: #1F2937;
+            color: #F9FAFB;
+        }
+        
+        .dark-mode .bg-white {
+            background-color: #374151 !important;
+        }
+        
+        .dark-mode .text-gray-900 {
+            color: #F9FAFB !important;
+        }
+        
+        .dark-mode .text-gray-600 {
+            color: #D1D5DB !important;
+        }
+        
+        .dark-mode .border-gray-200 {
+            border-color: #4B5563 !important;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+        
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            background-color: #10B981;
+            color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            z-index: 1001;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        input[type="checkbox"] {
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid #D1D5DB;
+            border-radius: 4px;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        input[type="checkbox"]:checked {
+            background-color: #3B82F6;
+            border-color: #3B82F6;
+        }
+        
+        input[type="checkbox"]:checked::before {
+            content: "✓";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 0.875rem;
+        }
+        
+        /* Onboarding styles */
+        .onboarding-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            text-align: center;
+            transition: transform 0.5s ease;
+        }
+        
+        .onboarding-screen.hidden {
+            transform: translateX(-100%);
+        }
+        
+        .onboarding-image {
+            width: 250px;
+            height: 250px;
+            margin-bottom: 2rem;
+            border-radius: 16px;
+            object-fit: cover;
+        }
+        
+        .onboarding-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            color: #1F2937;
+        }
+        
+        .onboarding-description {
+            font-size: 1rem;
+            color: #6B7280;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+        
+        .onboarding-button {
+            background-color: #3B82F6;
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .onboarding-button:hover {
+            background-color: #2563EB;
+            transform: translateY(-2px);
+        }
+        
+        .skip-button {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            color: #6B7280;
+            cursor: pointer;
+        }
+        
+        /* Profile setup styles */
+        .profile-setup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            transition: transform 0.5s ease;
+        }
+        
+        .profile-setup.hidden {
+            transform: translateX(-100%);
+        }
+        
+        .profile-image-container {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background-color: #E5E7EB;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .profile-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .profile-image-placeholder {
+            font-size: 3rem;
+            color: #9CA3AF;
+        }
+        
+        .profile-form {
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        /* Statistics page styles */
+        .statistics-page {
+            display: none;
+        }
+        
+        .statistics-page.active {
+            display: block;
+        }
+        
+        /* Calendar page styles */
+        .calendar-page {
+            display: none;
+        }
+        
+        .calendar-page.active {
+            display: block;
+        }
+        
+        /* Settings page styles */
+        .settings-page {
+            display: none;
+        }
+        
+        .settings-page.active {
+            display: block;
+        }
+        
+        /* Deleted tasks page styles */
+        .deleted-tasks-page {
+            display: none;
+        }
+        
+        .deleted-tasks-page.active {
+            display: block;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <!-- Onboarding Screens -->
+    <div id="onboardingScreen1" class="onboarding-screen">
+        <button class="skip-button" id="skipOnboarding">تخطي</button>
+        <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" alt="Task Management" class="onboarding-image">
+        <h2 class="onboarding-title">نظم مهامك بسهولة</h2>
+        <p class="onboarding-description">استخدم تطبيقنا لتنظيم مهامك اليومية وزيادة إنتاجيتك. أضف مهامك، حدد أولوياتها، وتابع تقدمك.</p>
+        <button class="onboarding-button" id="nextToScreen2">التالي</button>
+    </div>
+    
+    <div id="onboardingScreen2" class="onboarding-screen hidden">
+        <button class="skip-button" id="skipOnboarding2">تخطي</button>
+        <img src="https://images.unsplash.com/photo-1611224923853-80b023f02d71?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" alt="Task Tracking" class="onboarding-image">
+        <h2 class="onboarding-title">تابع تقدمك</h2>
+        <p class="onboarding-description">راقب إنجازاتك اليومية واحصل على إحصائيات مفصلة عن أدائك. تعرف على عدد المهام المكتملة والمعلقة.</p>
+        <button class="onboarding-button" id="nextToScreen3">التالي</button>
+    </div>
+    
+    <div id="onboardingScreen3" class="onboarding-screen hidden">
+        <button class="skip-button" id="skipOnboarding3">تخطي</button>
+        <img src="https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" alt="Calendar Integration" class="onboarding-image">
+        <h2 class="onboarding-title">خطط لمستقبلك</h2>
+        <p class="onboarding-description">استخدم التقويم المدمج لتخطيط مهامك المستقبلية وتنظيم وقتك بشكل أفضل.</p>
+        <button class="onboarding-button" id="finishOnboarding">إنهاء</button>
+    </div>
+    
+    <!-- Profile Setup Screen -->
+    <div id="profileSetup" class="profile-setup hidden">
+        <h2 class="onboarding-title mb-6">إعداد الملف الشخصي</h2>
+        
+        <div class="profile-image-container" id="profileImageContainer">
+            <div class="profile-image-placeholder" id="profileImagePlaceholder">
+                <i class="ri-user-line"></i>
+            </div>
+            <img id="profileImagePreview" class="profile-image hidden" alt="صورة الملف الشخصي">
+            <input type="file" id="profileImageInput" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+        </div>
+        
+        <form id="profileForm" class="profile-form">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">الاسم</label>
+                <input type="text" id="userName" required class="w-full border border-gray-200 rounded-lg px-3 py-2 text-right focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أدخل اسمك">
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">المحافظة</label>
+                <select id="userGovernorate" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-right focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    <option value="">اختر المحافظة</option>
+                    <option value="القاهرة">القاهرة</option>
+                    <option value="الجيزة">الجيزة</option>
+                    <option value="الإسكندرية">الإسكندرية</option>
+                    <option value="المنوفية">المنوفية</option>
+                    <option value="الشرقية">الشرقية</option>
+                    <option value="الدقهلية">الدقهلية</option>
+                    <option value="البحر الأحمر">البحر الأحمر</option>
+                    <option value="أسوان">أسوان</option>
+                    <option value="أسيوط">أسيوط</option>
+                </select>
+            </div>
+            
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">رقم الهاتف (اختياري)</label>
+                <input type="tel" id="userPhone" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-right focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أدخل رقم الهاتف">
+            </div>
+            
+            <button type="submit" class="onboarding-button w-full">حفظ والمتابعة</button>
+        </form>
+    </div>
+
+    <!-- Main App (hidden initially) -->
+    <div id="mainApp" class="hidden">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b border-gray-200 fixed w-full top-0 z-50">
+            <div class="flex items-center justify-between px-4 py-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+                        <i class="ri-task-line text-white text-lg"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-gray-900">منظم المهام اليومية</h1>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="darkModeToggle" class="w-10 h-10 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 cursor-pointer !rounded-button">
+                        <i class="ri-moon-line text-gray-600"></i>
+                    </button>
+                    <button id="settingsBtn" class="w-10 h-10 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 cursor-pointer !rounded-button">
+                        <i class="ri-settings-3-line text-gray-600"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="pt-20 pb-20 px-4">
+            <!-- Tasks Page (Default) -->
+            <div id="tasksPage" class="page active">
+                <!-- Search Bar -->
+                <div class="mb-6">
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="ابحث في مهامك..." class="w-full bg-white border border-gray-200 rounded-lg px-4 py-3 pr-12 text-right text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <div class="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 flex items-center justify-center">
+                            <i class="ri-search-line text-gray-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Buttons -->
+                <div class="mb-6">
+                    <div class="flex gap-2 overflow-x-auto pb-2">
+                        <button class="filter-btn active px-4 py-2 rounded-full bg-primary text-white text-sm whitespace-nowrap cursor-pointer !rounded-button" data-filter="all">الكل</button>
+                        <button class="filter-btn px-4 py-2 rounded-full bg-gray-100 text-gray-600 text-sm whitespace-nowrap hover:bg-gray-200 cursor-pointer !rounded-button" data-filter="completed">مكتملة</button>
+                        <button class="filter-btn px-4 py-2 rounded-full bg-gray-100 text-gray-600 text-sm whitespace-nowrap hover:bg-gray-200 cursor-pointer !rounded-button" data-filter="pending">معلقة</button>
+                        <button class="filter-btn px-4 py-2 rounded-full bg-gray-100 text-gray-600 text-sm whitespace-nowrap hover:bg-gray-200 cursor-pointer !rounded-button" data-filter="today">اليوم</button>
+                    </div>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-2xl font-bold text-gray-900" id="totalTasks">0</p>
+                                <p class="text-sm text-gray-600">إجمالي المهام</p>
+                            </div>
+                            <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <i class="ri-file-list-3-line text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-2xl font-bold text-secondary" id="completedTasks">0</p>
+                                <p class="text-sm text-gray-600">مكتملة</p>
+                            </div>
+                            <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                                <i class="ri-check-double-line text-secondary"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-2xl font-bold text-orange-500" id="pendingTasks">0</p>
+                                <p class="text-sm text-gray-600">معلقة</p>
+                            </div>
+                            <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                                <i class="ri-time-line text-orange-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-2xl font-bold text-red-500" id="overdueTasks">0</p>
+                                <p class="text-sm text-gray-600">متأخرة</p>
+                            </div>
+                            <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                                <i class="ri-alarm-warning-line text-red-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tasks List -->
+                <div class="space-y-4" id="tasksList">
+                    <!-- Tasks will be added here dynamically -->
+                </div>
+            </div>
+
+            <!-- Statistics Page -->
+            <div id="statisticsPage" class="statistics-page">
+                <h2 class="text-xl font-bold text-gray-900 mb-6">إحصائيات المهام</h2>
+                
+                <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">نظرة عامة</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-blue-50 rounded-lg p-4">
+                            <p class="text-2xl font-bold text-primary" id="statsTotalTasks">0</p>
+                            <p class="text-sm text-gray-600">إجمالي المهام</p>
+                        </div>
+                        <div class="bg-green-50 rounded-lg p-4">
+                            <p class="text-2xl font-bold text-secondary" id="statsCompletedTasks">0</p>
+                            <p class="text-sm text-gray-600">مكتملة</p>
+                        </div>
+                        <div class="bg-orange-50 rounded-lg p-4">
+                            <p class="text-2xl font-bold text-orange-500" id="statsPendingTasks">0</p>
+                            <p class="text-sm text-gray-600">معلقة</p>
+                        </div>
+                        <div class="bg-red-50 rounded-lg p-4">
+                            <p class="text-2xl font-bold text-red-500" id="statsOverdueTasks">0</p>
+                            <p class="text-sm text-gray-600">متأخرة</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">توزيع المهام حسب الأولوية</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm font-medium text-gray-700">عالية</span>
+                                <span class="text-sm font-medium text-gray-700" id="highPriorityCount">0</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-red-500 h-2.5 rounded-full" id="highPriorityBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm font-medium text-gray-700">متوسطة</span>
+                                <span class="text-sm font-medium text-gray-700" id="mediumPriorityCount">0</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-orange-500 h-2.5 rounded-full" id="mediumPriorityBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm font-medium text-gray-700">منخفضة</span>
+                                <span class="text-sm font-medium text-gray-700" id="lowPriorityCount">0</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-green-500 h-2.5 rounded-full" id="lowPriorityBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar Page -->
+            <div id="calendarPage" class="calendar-page">
+                <h2 class="text-xl font-bold text-gray-900 mb-6">تقويم المهام</h2>
+                
+                <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100 mb-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <button id="prevMonth" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 cursor-pointer">
+                            <i class="ri-arrow-right-s-line text-gray-600"></i>
+                        </button>
+                        <h3 id="currentMonth" class="text-lg font-semibold text-gray-900">أكتوبر 2025</h3>
+                        <button id="nextMonth" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 cursor-pointer">
+                            <i class="ri-arrow-left-s-line text-gray-600"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-7 gap-1 mb-2">
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">الأحد</div>
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">الاثنين</div>
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">الثلاثاء</div>
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">الأربعاء</div>
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">الخميس</div>
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">الجمعة</div>
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">السبت</div>
+                    </div>
+                    
+                    <div id="calendarDays" class="grid grid-cols-7 gap-1">
+                        <!-- Calendar days will be generated here -->
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">المهام لهذا اليوم</h3>
+                    <div id="calendarTasks" class="space-y-3">
+                        <!-- Tasks for selected date will appear here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Page -->
+            <div id="settingsPage" class="settings-page">
+                <h2 class="text-xl font-bold text-gray-900 mb-6">الإعدادات</h2>
+                
+                <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">الملف الشخصي</h3>
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
+                            <img id="settingsProfileImage" class="w-full h-full object-cover hidden" alt="صورة الملف الشخصي">
+                            <div id="settingsProfilePlaceholder" class="text-2xl text-gray-500">
+                                <i class="ri-user-line"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <p id="settingsUserName" class="font-medium text-gray-900">لم يتم تعيين الاسم</p>
+                            <p id="settingsUserGovernorate" class="text-sm text-gray-600">لم يتم تعيين المحافظة</p>
+                        </div>
+                    </div>
+                    <button id="editProfileBtn" class="w-full py-2 border border-gray-200 text-gray-600 rounded-lg font-medium cursor-pointer hover:bg-gray-50 !rounded-button">تعديل الملف الشخصي</button>
+                </div>
+                
+                <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">التفضيلات</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-700">الوضع الليلي</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="darkModeToggleSettings" class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                            </label>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-700">الإشعارات</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="notificationsToggle" class="sr-only peer" checked>
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">حول التطبيق</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">الإصدار</span>
+                            <span class="text-gray-900">1.0.0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">المطور</span>
+                            <span class="text-gray-900">فريق التطوير</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">البريد الإلكتروني</span>
+                            <span class="text-gray-900">support@taskmanager.com</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <button id="logoutBtn" class="w-full py-3 bg-red-500 text-white rounded-lg font-medium cursor-pointer hover:bg-red-600 !rounded-button">تسجيل الخروج</button>
+            </div>
+
+            <!-- Deleted Tasks Page -->
+            <div id="deletedTasksPage" class="deleted-tasks-page">
+                <h2 class="text-xl font-bold text-gray-900 mb-6">المهام المحذوفة</h2>
+                
+                <div class="space-y-4" id="deletedTasksList">
+                    <!-- Deleted tasks will be added here dynamically -->
+                </div>
+                
+                <div id="emptyDeletedTasks" class="text-center py-8">
+                    <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="ri-delete-bin-line text-gray-400 text-2xl"></i>
+                    </div>
+                    <p class="text-gray-500">لا توجد مهام محذوفة</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- FAB Button -->
+        <button id="addTaskBtn" class="fixed bottom-24 right-4 w-14 h-14 bg-primary rounded-full shadow-lg flex items-center justify-center cursor-pointer hover:bg-blue-600 transition-all duration-300 hover:scale-110">
+            <i class="ri-add-fill text-white text-2xl"></i>
+        </button>
+
+        <!-- Bottom Navigation -->
+        <nav class="fixed bottom-0 w-full bg-white border-t border-gray-200 grid grid-cols-5 px-0">
+            <button class="nav-item active flex flex-col items-center justify-center py-3 cursor-pointer" data-page="tasksPage">
+                <div class="w-6 h-6 flex items-center justify-center mb-1">
+                    <i class="ri-task-line text-primary"></i>
+                </div>
+                <span class="text-xs text-primary font-medium">المهام</span>
+            </button>
+            <button class="nav-item flex flex-col items-center justify-center py-3 cursor-pointer" data-page="statisticsPage">
+                <div class="w-6 h-6 flex items-center justify-center mb-1">
+                    <i class="ri-bar-chart-line text-gray-400"></i>
+                </div>
+                <span class="text-xs text-gray-400">الإحصائيات</span>
+            </button>
+            <button class="nav-item flex flex-col items-center justify-center py-3 cursor-pointer" data-page="calendarPage">
+                <div class="w-6 h-6 flex items-center justify-center mb-1">
+                    <i class="ri-calendar-line text-gray-400"></i>
+                </div>
+                <span class="text-xs text-gray-400">التقويم</span>
+            </button>
+            <button class="nav-item flex flex-col items-center justify-center py-3 cursor-pointer" data-page="deletedTasksPage">
+                <div class="w-6 h-6 flex items-center justify-center mb-1">
+                    <i class="ri-delete-bin-line text-gray-400"></i>
+                </div>
+                <span class="text-xs text-gray-400">المحذوفة</span>
+            </button>
+            <button class="nav-item flex flex-col items-center justify-center py-3 cursor-pointer" data-page="settingsPage">
+                <div class="w-6 h-6 flex items-center justify-center mb-1">
+                    <i class="ri-settings-3-line text-gray-400"></i>
+                </div>
+                <span class="text-xs text-gray-400">الإعدادات</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Add Task Modal -->
+    <div id="addTaskModal" class="modal">
+        <div class="bg-white rounded-lg w-full max-w-md mx-4 p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-gray-900">إضافة مهمة جديدة</h2>
+                <button id="closeModal" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 cursor-pointer">
+                    <i class="ri-close-line text-gray-600"></i>
+                </button>
+            </div>
+            
+            <form id="addTaskForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">عنوان المهمة</label>
+                    <input type="text" id="taskTitle" required class="w-full border border-gray-200 rounded-lg px-3 py-2 text-right focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أدخل عنوان المهمة">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">الوصف</label>
+                    <textarea id="taskDescription" rows="3" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-right focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أدخل وصف المهمة (اختياري)"></textarea>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">التاريخ</label>
+                        <input type="date" id="taskDate" required class="w-full border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">الوقت</label>
+                        <input type="time" id="taskTime" class="w-full border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">الأولوية</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" class="priority-btn px-3 py-2 rounded-lg border border-gray-200 text-sm cursor-pointer hover:bg-gray-50" data-priority="low">منخفضة</button>
+                        <button type="button" class="priority-btn active px-3 py-2 rounded-lg bg-orange-100 border border-orange-200 text-orange-600 text-sm cursor-pointer" data-priority="medium">متوسطة</button>
+                        <button type="button" class="priority-btn px-3 py-2 rounded-lg border border-gray-200 text-sm cursor-pointer hover:bg-gray-50" data-priority="high">عالية</button>
+                    </div>
+                </div>
+                
+                <div class="flex gap-3 pt-4">
+                    <button type="submit" class="flex-1 bg-primary text-white py-3 rounded-lg font-medium cursor-pointer hover:bg-blue-600 !rounded-button">إضافة المهمة</button>
+                    <button type="button" id="cancelBtn" class="px-6 py-3 border border-gray-200 text-gray-600 rounded-lg font-medium cursor-pointer hover:bg-gray-50 !rounded-button">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="editProfileModal" class="modal">
+        <div class="bg-white rounded-lg w-full max-w-md mx-4 p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-gray-900">تعديل الملف الشخصي</h2>
+                <button id="closeEditProfileModal" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 cursor-pointer">
+                    <i class="ri-close-line text-gray-600"></i>
+                </button>
+            </div>
+            
+            <form id="editProfileForm" class="space-y-4">
+                <div class="flex justify-center">
+                    <div class="profile-image-container" id="editProfileImageContainer">
+                        <div class="profile-image-placeholder" id="editProfileImagePlaceholder">
+                            <i class="ri-user-line"></i>
+                        </div>
+                        <img id="editProfileImagePreview" class="profile-image hidden" alt="صورة الملف الشخصي">
+                        <input type="file" id="editProfileImageInput" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">الاسم</label>
+                    <input type="text" id="editUserName" required class="w-full border border-gray-200 rounded-lg px-3 py-2 text-right focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أدخل اسمك">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">المحافظة</label>
+                    <select id="editUserGovernorate" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-right focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">اختر المحافظة</option>
+                        <option value="القاهرة">القاهرة</option>
+                        <option value="الجيزة">الجيزة</option>
+                        <option value="الإسكندرية">الإسكندرية</option>
+                        <option value="المنوفية">المنوفية</option>
+                        <option value="الشرقية">الشرقية</option>
+                        <option value="الدقهلية">الدقهلية</option>
+                        <option value="البحر الأحمر">البحر الأحمر</option>
+                        <option value="أسوان">أسوان</option>
+                        <option value="أسيوط">أسيوط</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">رقم الهاتف (اختياري)</label>
+                    <input type="tel" id="editUserPhone" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-right focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أدخل رقم الهاتف">
+                </div>
+                
+                <div class="flex gap-3 pt-4">
+                    <button type="submit" class="flex-1 bg-primary text-white py-3 rounded-lg font-medium cursor-pointer hover:bg-blue-600 !rounded-button">حفظ التغييرات</button>
+                    <button type="button" id="cancelEditBtn" class="px-6 py-3 border border-gray-200 text-gray-600 rounded-lg font-medium cursor-pointer hover:bg-gray-50 !rounded-button">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification">
+        <div class="flex items-center gap-2">
+            <i class="ri-check-line"></i>
+            <span id="notificationText">تم إضافة المهمة بنجاح!</span>
+        </div>
+    </div>
+
+    <script>
+        // Application State
+        const state = {
+            tasks: [],
+            deletedTasks: [],
+            userProfile: {
+                name: '',
+                governorate: '',
+                phone: '',
+                profileImage: null
+            },
+            currentCalendarDate: new Date(),
+            darkMode: localStorage.getItem('darkMode') === 'true'
+        };
+
+        // DOM Elements
+        const elements = {
+            // Onboarding
+            onboardingScreen1: document.getElementById('onboardingScreen1'),
+            onboardingScreen2: document.getElementById('onboardingScreen2'),
+            onboardingScreen3: document.getElementById('onboardingScreen3'),
+            skipOnboarding: document.getElementById('skipOnboarding'),
+            skipOnboarding2: document.getElementById('skipOnboarding2'),
+            skipOnboarding3: document.getElementById('skipOnboarding3'),
+            nextToScreen2: document.getElementById('nextToScreen2'),
+            nextToScreen3: document.getElementById('nextToScreen3'),
+            finishOnboarding: document.getElementById('finishOnboarding'),
+            
+            // Profile Setup
+            profileSetup: document.getElementById('profileSetup'),
+            profileImageContainer: document.getElementById('profileImageContainer'),
+            profileImagePlaceholder: document.getElementById('profileImagePlaceholder'),
+            profileImagePreview: document.getElementById('profileImagePreview'),
+            profileImageInput: document.getElementById('profileImageInput'),
+            profileForm: document.getElementById('profileForm'),
+            userName: document.getElementById('userName'),
+            userGovernorate: document.getElementById('userGovernorate'),
+            userPhone: document.getElementById('userPhone'),
+            
+            // Main App
+            mainApp: document.getElementById('mainApp'),
+            
+            // Navigation
+            navItems: document.querySelectorAll('.nav-item'),
+            pages: document.querySelectorAll('.page'),
+            
+            // Tasks
+            tasksList: document.getElementById('tasksList'),
+            addTaskBtn: document.getElementById('addTaskBtn'),
+            addTaskModal: document.getElementById('addTaskModal'),
+            closeModal: document.getElementById('closeModal'),
+            cancelBtn: document.getElementById('cancelBtn'),
+            addTaskForm: document.getElementById('addTaskForm'),
+            taskTitle: document.getElementById('taskTitle'),
+            taskDescription: document.getElementById('taskDescription'),
+            taskDate: document.getElementById('taskDate'),
+            taskTime: document.getElementById('taskTime'),
+            priorityBtns: document.querySelectorAll('.priority-btn'),
+            
+            // Filter and Search
+            filterBtns: document.querySelectorAll('.filter-btn'),
+            searchInput: document.getElementById('searchInput'),
+            
+            // Statistics
+            statsTotalTasks: document.getElementById('statsTotalTasks'),
+            statsCompletedTasks: document.getElementById('statsCompletedTasks'),
+            statsPendingTasks: document.getElementById('statsPendingTasks'),
+            statsOverdueTasks: document.getElementById('statsOverdueTasks'),
+            highPriorityCount: document.getElementById('highPriorityCount'),
+            mediumPriorityCount: document.getElementById('mediumPriorityCount'),
+            lowPriorityCount: document.getElementById('lowPriorityCount'),
+            highPriorityBar: document.getElementById('highPriorityBar'),
+            mediumPriorityBar: document.getElementById('mediumPriorityBar'),
+            lowPriorityBar: document.getElementById('lowPriorityBar'),
+            
+            // Calendar
+            prevMonth: document.getElementById('prevMonth'),
+            nextMonth: document.getElementById('nextMonth'),
+            currentMonth: document.getElementById('currentMonth'),
+            calendarDays: document.getElementById('calendarDays'),
+            calendarTasks: document.getElementById('calendarTasks'),
+            
+            // Settings
+            settingsProfileImage: document.getElementById('settingsProfileImage'),
+            settingsProfilePlaceholder: document.getElementById('settingsProfilePlaceholder'),
+            settingsUserName: document.getElementById('settingsUserName'),
+            settingsUserGovernorate: document.getElementById('settingsUserGovernorate'),
+            editProfileBtn: document.getElementById('editProfileBtn'),
+            darkModeToggleSettings: document.getElementById('darkModeToggleSettings'),
+            notificationsToggle: document.getElementById('notificationsToggle'),
+            logoutBtn: document.getElementById('logoutBtn'),
+            
+            // Edit Profile Modal
+            editProfileModal: document.getElementById('editProfileModal'),
+            closeEditProfileModal: document.getElementById('closeEditProfileModal'),
+            editProfileForm: document.getElementById('editProfileForm'),
+            editProfileImageContainer: document.getElementById('editProfileImageContainer'),
+            editProfileImagePlaceholder: document.getElementById('editProfileImagePlaceholder'),
+            editProfileImagePreview: document.getElementById('editProfileImagePreview'),
+            editProfileImageInput: document.getElementById('editProfileImageInput'),
+            editUserName: document.getElementById('editUserName'),
+            editUserGovernorate: document.getElementById('editUserGovernorate'),
+            editUserPhone: document.getElementById('editUserPhone'),
+            cancelEditBtn: document.getElementById('cancelEditBtn'),
+            
+            // Deleted Tasks
+            deletedTasksList: document.getElementById('deletedTasksList'),
+            emptyDeletedTasks: document.getElementById('emptyDeletedTasks'),
+            
+            // Notification
+            notification: document.getElementById('notification'),
+            notificationText: document.getElementById('notificationText'),
+            
+            // Dark Mode
+            darkModeToggle: document.getElementById('darkModeToggle'),
+            body: document.body
+        };
+
+        // Initialize Application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            setupEventListeners();
+            loadData();
+            updateUI();
+        });
+
+        function initializeApp() {
+            // Set current date as default for task date
+            const today = new Date().toISOString().split('T')[0];
+            elements.taskDate.value = today;
+            
+            // Check if user has completed onboarding
+            const hasCompletedOnboarding = localStorage.getItem('hasCompletedOnboarding');
+            const hasCompletedProfile = localStorage.getItem('hasCompletedProfile');
+            
+            if (hasCompletedOnboarding && hasCompletedProfile) {
+                // User has completed onboarding, show main app
+                hideAllOnboardingScreens();
+                elements.mainApp.classList.remove('hidden');
+            } else if (hasCompletedOnboarding && !hasCompletedProfile) {
+                // User has completed onboarding but not profile setup
+                hideAllOnboardingScreens();
+                elements.profileSetup.classList.remove('hidden');
+            }
+            // Otherwise, show onboarding screens (default)
+            
+            // Initialize dark mode
+            if (state.darkMode) {
+                elements.body.classList.add('dark-mode');
+                elements.darkModeToggle.querySelector('i').className = 'ri-sun-line text-yellow-400';
+                elements.darkModeToggleSettings.checked = true;
+            }
+        }
+
+        function setupEventListeners() {
+            // Onboarding
+            elements.nextToScreen2.addEventListener('click', () => navigateOnboarding(1, 2));
+            elements.nextToScreen3.addEventListener('click', () => navigateOnboarding(2, 3));
+            elements.finishOnboarding.addEventListener('click', finishOnboarding);
+            elements.skipOnboarding.addEventListener('click', skipOnboarding);
+            elements.skipOnboarding2.addEventListener('click', skipOnboarding);
+            elements.skipOnboarding3.addEventListener('click', skipOnboarding);
+            
+            // Profile Setup
+            elements.profileImageInput.addEventListener('change', handleProfileImageSelect);
+            elements.profileForm.addEventListener('submit', handleProfileSubmit);
+            
+            // Navigation
+            elements.navItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const pageId = this.getAttribute('data-page');
+                    switchPage(pageId);
+                    
+                    // Update active state
+                    elements.navItems.forEach(nav => {
+                        nav.classList.remove('active');
+                        nav.querySelector('i').classList.remove('text-primary');
+                        nav.querySelector('i').classList.add('text-gray-400');
+                        nav.querySelector('span').classList.remove('text-primary', 'font-medium');
+                        nav.querySelector('span').classList.add('text-gray-400');
+                    });
+                    
+                    this.classList.add('active');
+                    this.querySelector('i').classList.add('text-primary');
+                    this.querySelector('i').classList.remove('text-gray-400');
+                    this.querySelector('span').classList.add('text-primary', 'font-medium');
+                    this.querySelector('span').classList.remove('text-gray-400');
+                });
+            });
+            
+            // Task Management
+            elements.addTaskBtn.addEventListener('click', showAddTaskModal);
+            elements.closeModal.addEventListener('click', hideAddTaskModal);
+            elements.cancelBtn.addEventListener('click', hideAddTaskModal);
+            elements.addTaskForm.addEventListener('submit', handleAddTask);
+            
+            // Priority Buttons
+            let selectedPriority = 'medium';
+            elements.priorityBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    elements.priorityBtns.forEach(b => {
+                        b.classList.remove('active', 'bg-red-100', 'border-red-200', 'text-red-600', 'bg-orange-100', 'border-orange-200', 'text-orange-600', 'bg-green-100', 'border-green-200', 'text-green-600');
+                        b.classList.add('border-gray-200');
+                    });
+                    
+                    const priority = this.dataset.priority;
+                    selectedPriority = priority;
+                    this.classList.add('active');
+                    
+                    if (priority === 'high') {
+                        this.classList.add('bg-red-100', 'border-red-200', 'text-red-600');
+                    } else if (priority === 'medium') {
+                        this.classList.add('bg-orange-100', 'border-orange-200', 'text-orange-600');
+                    } else {
+                        this.classList.add('bg-green-100', 'border-green-200', 'text-green-600');
+                    }
+                });
+            });
+            
+            // Filter and Search
+            elements.filterBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    elements.filterBtns.forEach(b => {
+                        b.classList.remove('active', 'bg-primary', 'text-white');
+                        b.classList.add('bg-gray-100', 'text-gray-600');
+                    });
+                    
+                    this.classList.add('active', 'bg-primary', 'text-white');
+                    this.classList.remove('bg-gray-100', 'text-gray-600');
+                    
+                    const filter = this.dataset.filter;
+                    filterTasks(filter);
+                });
+            });
+            
+            elements.searchInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                filterTasksBySearch(searchTerm);
+            });
+            
+            // Calendar
+            elements.prevMonth.addEventListener('click', () => navigateCalendar(-1));
+            elements.nextMonth.addEventListener('click', () => navigateCalendar(1));
+            
+            // Settings
+            elements.editProfileBtn.addEventListener('click', showEditProfileModal);
+            elements.darkModeToggleSettings.addEventListener('change', toggleDarkModeFromSettings);
+            elements.logoutBtn.addEventListener('click', handleLogout);
+            
+            // Edit Profile Modal
+            elements.closeEditProfileModal.addEventListener('click', hideEditProfileModal);
+            elements.cancelEditBtn.addEventListener('click', hideEditProfileModal);
+            elements.editProfileImageInput.addEventListener('change', handleEditProfileImageSelect);
+            elements.editProfileForm.addEventListener('submit', handleEditProfileSubmit);
+            
+            // Dark Mode Toggle
+            elements.darkModeToggle.addEventListener('click', toggleDarkMode);
+        }
+
+        function navigateOnboarding(from, to) {
+            document.getElementById(`onboardingScreen${from}`).classList.add('hidden');
+            document.getElementById(`onboardingScreen${to}`).classList.remove('hidden');
+        }
+
+        function skipOnboarding() {
+            hideAllOnboardingScreens();
+            elements.profileSetup.classList.remove('hidden');
+        }
+
+        function finishOnboarding() {
+            hideAllOnboardingScreens();
+            elements.profileSetup.classList.remove('hidden');
+            localStorage.setItem('hasCompletedOnboarding', 'true');
+        }
+
+        function hideAllOnboardingScreens() {
+            elements.onboardingScreen1.classList.add('hidden');
+            elements.onboardingScreen2.classList.add('hidden');
+            elements.onboardingScreen3.classList.add('hidden');
+        }
+
+        function handleProfileImageSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    elements.profileImagePreview.src = e.target.result;
+                    elements.profileImagePreview.classList.remove('hidden');
+                    elements.profileImagePlaceholder.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleProfileSubmit(e) {
+            e.preventDefault();
+            
+            state.userProfile.name = elements.userName.value;
+            state.userProfile.governorate = elements.userGovernorate.value;
+            state.userProfile.phone = elements.userPhone.value;
+            
+            if (elements.profileImageInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    state.userProfile.profileImage = e.target.result;
+                    saveData();
+                    elements.profileSetup.classList.add('hidden');
+                    elements.mainApp.classList.remove('hidden');
+                    updateProfileInSettings();
+                };
+                reader.readAsDataURL(elements.profileImageInput.files[0]);
+            } else {
+                saveData();
+                elements.profileSetup.classList.add('hidden');
+                elements.mainApp.classList.remove('hidden');
+                updateProfileInSettings();
+            }
+            
+            localStorage.setItem('hasCompletedProfile', 'true');
+        }
+
+        function switchPage(pageId) {
+            // Hide all pages
+            elements.pages.forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(pageId).classList.add('active');
+            
+            // Update specific page content if needed
+            if (pageId === 'statisticsPage') {
+                updateStatistics();
+            } else if (pageId === 'calendarPage') {
+                renderCalendar();
+            } else if (pageId === 'deletedTasksPage') {
+                renderDeletedTasks();
+            }
+        }
+
+        function showAddTaskModal() {
+            elements.addTaskModal.classList.add('show');
+            // Set default date to today
+            const today = new Date().toISOString().split('T')[0];
+            elements.taskDate.value = today;
+        }
+
+        function hideAddTaskModal() {
+            elements.addTaskModal.classList.remove('show');
+            elements.addTaskForm.reset();
+            
+            // Reset priority to medium
+            elements.priorityBtns.forEach(b => {
+                b.classList.remove('active', 'bg-red-100', 'border-red-200', 'text-red-600', 'bg-orange-100', 'border-orange-200', 'text-orange-600', 'bg-green-100', 'border-green-200', 'text-green-600');
+                b.classList.add('border-gray-200');
+            });
+            elements.priorityBtns[1].classList.add('active', 'bg-orange-100', 'border-orange-200', 'text-orange-600');
+        }
+
+        function handleAddTask(e) {
+            e.preventDefault();
+            
+            const title = elements.taskTitle.value;
+            const description = elements.taskDescription.value;
+            const date = elements.taskDate.value;
+            const time = elements.taskTime.value;
+            
+            // Get selected priority
+            let priority = 'medium';
+            elements.priorityBtns.forEach(btn => {
+                if (btn.classList.contains('active')) {
+                    priority = btn.dataset.priority;
+                }
+            });
+            
+            const newTask = {
+                id: Date.now().toString(),
+                title,
+                description,
+                date,
+                time,
+                priority,
+                status: 'pending',
+                createdAt: new Date().toISOString()
+            };
+            
+            state.tasks.push(newTask);
+            saveData();
+            renderTasks();
+            updateStats();
+            showNotification('تم إضافة المهمة بنجاح!');
+            hideAddTaskModal();
+        }
+
+        function renderTasks() {
+            elements.tasksList.innerHTML = '';
+            
+            if (state.tasks.length === 0) {
+                elements.tasksList.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="ri-task-line text-gray-400 text-2xl"></i>
+                        </div>
+                        <p class="text-gray-500">لا توجد مهام حالياً</p>
+                        <button id="addFirstTask" class="mt-4 px-4 py-2 bg-primary text-white rounded-lg cursor-pointer !rounded-button">إضافة أول مهمة</button>
+                    </div>
+                `;
+                
+                document.getElementById('addFirstTask').addEventListener('click', showAddTaskModal);
+                return;
+            }
+            
+            state.tasks.forEach(task => {
+                const taskElement = createTaskElement(task);
+                elements.tasksList.appendChild(taskElement);
+            });
+            
+            // Add event listeners for task interactions
+            addTaskEventListeners();
+        }
+
+        function createTaskElement(task) {
+            const taskElement = document.createElement('div');
+            taskElement.className = `task-item bg-white rounded-lg p-4 shadow-sm border border-gray-100 priority-${task.priority}`;
+            taskElement.setAttribute('data-status', task.status);
+            taskElement.setAttribute('data-date', task.date);
+            taskElement.setAttribute('data-id', task.id);
+            
+            // Format date for display
+            const taskDate = new Date(task.date);
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            
+            let dateDisplay = '';
+            if (taskDate.toDateString() === today.toDateString()) {
+                dateDisplay = 'اليوم';
+            } else if (taskDate.toDateString() === tomorrow.toDateString()) {
+                dateDisplay = 'غداً';
+            } else {
+                // Format date as "DD/MM"
+                const day = taskDate.getDate().toString().padStart(2, '0');
+                const month = (taskDate.getMonth() + 1).toString().padStart(2, '0');
+                dateDisplay = `${day}/${month}`;
+            }
+            
+            // Check if task is overdue
+            const isOverdue = task.status === 'pending' && taskDate < today && taskDate.toDateString() !== today.toDateString();
+            
+            // Priority label
+            let priorityLabel = '';
+            let priorityClass = '';
+            if (task.priority === 'high') {
+                priorityLabel = 'أولوية عالية';
+                priorityClass = 'bg-red-100 text-red-600';
+            } else if (task.priority === 'medium') {
+                priorityLabel = 'أولوية متوسطة';
+                priorityClass = 'bg-orange-100 text-orange-600';
+            } else {
+                priorityLabel = 'أولوية منخفضة';
+                priorityClass = 'bg-green-100 text-green-600';
+            }
+            
+            taskElement.innerHTML = `
+                <div class="flex items-start gap-3">
+                    <input type="checkbox" ${task.status === 'completed' ? 'checked' : ''} class="mt-1">
+                    <div class="flex-1">
+                        <h3 class="task-title font-semibold text-gray-900 mb-1">${task.title}</h3>
+                        <p class="text-sm text-gray-600 mb-2">${task.description || 'لا يوجد وصف'}</p>
+                        <div class="flex items-center gap-4 text-xs text-gray-500">
+                            <span class="flex items-center gap-1 ${isOverdue ? 'text-red-500' : ''}">
+                                <i class="ri-calendar-line"></i>
+                                ${dateDisplay}${task.time ? ` - ${task.time}` : ''}${isOverdue ? ' - متأخر' : ''}
+                            </span>
+                            <span class="px-2 py-1 ${priorityClass} rounded-full">${priorityLabel}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button class="edit-task w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 cursor-pointer">
+                            <i class="ri-edit-line text-gray-600 text-sm"></i>
+                        </button>
+                        <button class="delete-task w-8 h-8 flex items-center justify-center rounded-lg bg-red-100 hover:bg-red-200 cursor-pointer">
+                            <i class="ri-delete-bin-line text-red-600 text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            if (task.status === 'completed') {
+                taskElement.classList.add('completed-task');
+            }
+            
+            return taskElement;
+        }
+
+        function addTaskEventListeners() {
+            // Checkbox change event
+            const checkboxes = document.querySelectorAll('.task-item input[type="checkbox"]');
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const taskItem = this.closest('.task-item');
+                    const taskId = taskItem.getAttribute('data-id');
+                    const task = state.tasks.find(t => t.id === taskId);
+                    
+                    if (this.checked) {
+                        taskItem.classList.add('completed-task');
+                        task.status = 'completed';
+                    } else {
+                        taskItem.classList.remove('completed-task');
+                        task.status = 'pending';
+                    }
+                    
+                    saveData();
+                    updateStats();
+                });
+            });
+            
+            // Delete button event
+            const deleteButtons = document.querySelectorAll('.delete-task');
+            deleteButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const taskItem = this.closest('.task-item');
+                    const taskId = taskItem.getAttribute('data-id');
+                    const taskIndex = state.tasks.findIndex(t => t.id === taskId);
+                    
+                    if (taskIndex !== -1) {
+                        const deletedTask = state.tasks.splice(taskIndex, 1)[0];
+                        state.deletedTasks.push({
+                            ...deletedTask,
+                            deletedAt: new Date().toISOString()
+                        });
+                        
+                        saveData();
+                        renderTasks();
+                        updateStats();
+                        showNotification('تم حذف المهمة بنجاح!');
+                    }
+                });
+            });
+            
+            // Edit button event (placeholder for future implementation)
+            const editButtons = document.querySelectorAll('.edit-task');
+            editButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    showNotification('ميزة التعديل قريباً!');
+                });
+            });
+        }
+
+        function filterTasks(filter) {
+            const taskItems = document.querySelectorAll('.task-item');
+            const today = new Date().toISOString().split('T')[0];
+            
+            taskItems.forEach(task => {
+                const status = task.getAttribute('data-status');
+                const date = task.getAttribute('data-date');
+                
+                let show = false;
+                
+                switch (filter) {
+                    case 'all':
+                        show = true;
+                        break;
+                    case 'completed':
+                        show = status === 'completed';
+                        break;
+                    case 'pending':
+                        show = status === 'pending';
+                        break;
+                    case 'today':
+                        show = date === today;
+                        break;
+                }
+                
+                task.style.display = show ? 'block' : 'none';
+            });
+        }
+
+        function filterTasksBySearch(searchTerm) {
+            const taskItems = document.querySelectorAll('.task-item');
+            
+            taskItems.forEach(task => {
+                const title = task.querySelector('.task-title').textContent.toLowerCase();
+                const description = task.querySelector('p').textContent.toLowerCase();
+                
+                if (title.includes(searchTerm) || description.includes(searchTerm)) {
+                    task.style.display = 'block';
+                } else {
+                    task.style.display = 'none';
+                }
+            });
+        }
+
+        function updateStats() {
+            const totalTasks = state.tasks.length;
+            const completedTasks = state.tasks.filter(task => task.status === 'completed').length;
+            const pendingTasks = state.tasks.filter(task => task.status === 'pending').length;
+            
+            // Calculate overdue tasks (pending tasks with date before today)
+            const today = new Date().toISOString().split('T')[0];
+            const overdueTasks = state.tasks.filter(task => 
+                task.status === 'pending' && task.date < today
+            ).length;
+            
+            document.getElementById('totalTasks').textContent = totalTasks;
+            document.getElementById('completedTasks').textContent = completedTasks;
+            document.getElementById('pendingTasks').textContent = pendingTasks;
+            document.getElementById('overdueTasks').textContent = overdueTasks;
+        }
+
+        function updateStatistics() {
+            const totalTasks = state.tasks.length;
+            const completedTasks = state.tasks.filter(task => task.status === 'completed').length;
+            const pendingTasks = state.tasks.filter(task => task.status === 'pending').length;
+            
+            // Calculate overdue tasks (pending tasks with date before today)
+            const today = new Date().toISOString().split('T')[0];
+            const overdueTasks = state.tasks.filter(task => 
+                task.status === 'pending' && task.date < today
+            ).length;
+            
+            elements.statsTotalTasks.textContent = totalTasks;
+            elements.statsCompletedTasks.textContent = completedTasks;
+            elements.statsPendingTasks.textContent = pendingTasks;
+            elements.statsOverdueTasks.textContent = overdueTasks;
+            
+            // Priority distribution
+            const highPriorityTasks = state.tasks.filter(task => task.priority === 'high').length;
+            const mediumPriorityTasks = state.tasks.filter(task => task.priority === 'medium').length;
+            const lowPriorityTasks = state.tasks.filter(task => task.priority === 'low').length;
+            
+            elements.highPriorityCount.textContent = highPriorityTasks;
+            elements.mediumPriorityCount.textContent = mediumPriorityTasks;
+            elements.lowPriorityCount.textContent = lowPriorityTasks;
+            
+            // Calculate percentages for progress bars
+            const total = totalTasks || 1; // Avoid division by zero
+            const highPercentage = (highPriorityTasks / total) * 100;
+            const mediumPercentage = (mediumPriorityTasks / total) * 100;
+            const lowPercentage = (lowPriorityTasks / total) * 100;
+            
+            elements.highPriorityBar.style.width = `${highPercentage}%`;
+            elements.mediumPriorityBar.style.width = `${mediumPercentage}%`;
+            elements.lowPriorityBar.style.width = `${lowPercentage}%`;
+        }
+
+        function renderCalendar() {
+            const year = state.currentCalendarDate.getFullYear();
+            const month = state.currentCalendarDate.getMonth();
+            
+            // Update month display
+            const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+                "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+            ];
+            elements.currentMonth.textContent = `${monthNames[month]} ${year}`;
+            
+            // Get first day of month and number of days
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const daysInMonth = lastDay.getDate();
+            
+            // Calculate day of week for first day (0 = Sunday, 6 = Saturday)
+            // Adjust for Arabic (starting from Sunday)
+            let firstDayIndex = firstDay.getDay();
+            
+            // Clear calendar
+            elements.calendarDays.innerHTML = '';
+            
+            // Add empty cells for days before the first day of the month
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'h-10';
+                elements.calendarDays.appendChild(emptyCell);
+            }
+            
+            // Add cells for each day of the month
+            const today = new Date();
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayCell = document.createElement('div');
+                dayCell.className = 'h-10 flex items-center justify-center rounded-lg cursor-pointer hover:bg-gray-100';
+                
+                // Check if this day has tasks
+                const dateString = `${year}-${(month + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+                const dayTasks = state.tasks.filter(task => task.date === dateString);
+                
+                if (dayTasks.length > 0) {
+                    dayCell.classList.add('bg-blue-50', 'text-primary', 'font-medium');
+                }
+                
+                // Highlight today
+                if (day === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
+                    dayCell.classList.add('bg-primary', 'text-white');
+                }
+                
+                dayCell.textContent = day;
+                dayCell.setAttribute('data-date', dateString);
+                
+                dayCell.addEventListener('click', function() {
+                    showTasksForDate(this.getAttribute('data-date'));
+                });
+                
+                elements.calendarDays.appendChild(dayCell);
+            }
+            
+            // Show tasks for today by default
+            const todayString = today.toISOString().split('T')[0];
+            showTasksForDate(todayString);
+        }
+
+        function navigateCalendar(direction) {
+            state.currentCalendarDate.setMonth(state.currentCalendarDate.getMonth() + direction);
+            renderCalendar();
+        }
+
+        function showTasksForDate(date) {
+            const tasksForDate = state.tasks.filter(task => task.date === date);
+            
+            elements.calendarTasks.innerHTML = '';
+            
+            if (tasksForDate.length === 0) {
+                elements.calendarTasks.innerHTML = '<p class="text-gray-500 text-center py-4">لا توجد مهام في هذا اليوم</p>';
+                return;
+            }
+            
+            tasksForDate.forEach(task => {
+                const taskElement = document.createElement('div');
+                taskElement.className = `bg-white rounded-lg p-3 border border-gray-200 ${task.status === 'completed' ? 'completed-task' : ''}`;
+                
+                let priorityColor = '';
+                if (task.priority === 'high') {
+                    priorityColor = 'bg-red-500';
+                } else if (task.priority === 'medium') {
+                    priorityColor = 'bg-orange-500';
+                } else {
+                    priorityColor = 'bg-green-500';
+                }
+                
+                taskElement.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-3 h-3 ${priorityColor} rounded-full"></div>
+                        <div class="flex-1">
+                            <h4 class="font-medium text-gray-900 ${task.status === 'completed' ? 'line-through' : ''}">${task.title}</h4>
+                            <p class="text-sm text-gray-600">${task.time || 'لا يوجد وقت محدد'}</p>
+                        </div>
+                        <div class="w-5 h-5 flex items-center justify-center rounded-full border border-gray-300">
+                            <input type="checkbox" ${task.status === 'completed' ? 'checked' : ''} class="opacity-0 absolute w-5 h-5 cursor-pointer">
+                            ${task.status === 'completed' ? '<i class="ri-check-line text-primary text-sm"></i>' : ''}
+                        </div>
+                    </div>
+                `;
+                
+                // Add event listener for checkbox
+                const checkbox = taskElement.querySelector('input[type="checkbox"]');
+                checkbox.addEventListener('change', function() {
+                    const taskIndex = state.tasks.findIndex(t => t.id === task.id);
+                    if (taskIndex !== -1) {
+                        if (this.checked) {
+                            state.tasks[taskIndex].status = 'completed';
+                            taskElement.classList.add('completed-task');
+                            taskElement.querySelector('h4').classList.add('line-through');
+                            taskElement.querySelector('.ri-check-line').classList.remove('hidden');
+                        } else {
+                            state.tasks[taskIndex].status = 'pending';
+                            taskElement.classList.remove('completed-task');
+                            taskElement.querySelector('h4').classList.remove('line-through');
+                            taskElement.querySelector('.ri-check-line').classList.add('hidden');
+                        }
+                        saveData();
+                        updateStats();
+                    }
+                });
+                
+                elements.calendarTasks.appendChild(taskElement);
+            });
+        }
+
+        function updateProfileInSettings() {
+            if (state.userProfile.name) {
+                elements.settingsUserName.textContent = state.userProfile.name;
+            }
+            
+            if (state.userProfile.governorate) {
+                elements.settingsUserGovernorate.textContent = state.userProfile.governorate;
+            }
+            
+            if (state.userProfile.profileImage) {
+                elements.settingsProfileImage.src = state.userProfile.profileImage;
+                elements.settingsProfileImage.classList.remove('hidden');
+                elements.settingsProfilePlaceholder.classList.add('hidden');
+            }
+        }
+
+        function showEditProfileModal() {
+            // Populate form with current data
+            elements.editUserName.value = state.userProfile.name || '';
+            elements.editUserGovernorate.value = state.userProfile.governorate || '';
+            elements.editUserPhone.value = state.userProfile.phone || '';
+            
+            if (state.userProfile.profileImage) {
+                elements.editProfileImagePreview.src = state.userProfile.profileImage;
+                elements.editProfileImagePreview.classList.remove('hidden');
+                elements.editProfileImagePlaceholder.classList.add('hidden');
+            } else {
+                elements.editProfileImagePreview.classList.add('hidden');
+                elements.editProfileImagePlaceholder.classList.remove('hidden');
+            }
+            
+            elements.editProfileModal.classList.add('show');
+        }
+
+        function hideEditProfileModal() {
+            elements.editProfileModal.classList.remove('show');
+        }
+
+        function handleEditProfileImageSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    elements.editProfileImagePreview.src = e.target.result;
+                    elements.editProfileImagePreview.classList.remove('hidden');
+                    elements.editProfileImagePlaceholder.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleEditProfileSubmit(e) {
+            e.preventDefault();
+            
+            state.userProfile.name = elements.editUserName.value;
+            state.userProfile.governorate = elements.editUserGovernorate.value;
+            state.userProfile.phone = elements.editUserPhone.value;
+            
+            if (elements.editProfileImageInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    state.userProfile.profileImage = e.target.result;
+                    saveData();
+                    updateProfileInSettings();
+                    hideEditProfileModal();
+                    showNotification('تم تحديث الملف الشخصي بنجاح!');
+                };
+                reader.readAsDataURL(elements.editProfileImageInput.files[0]);
+            } else {
+                saveData();
+                updateProfileInSettings();
+                hideEditProfileModal();
+                showNotification('تم تحديث الملف الشخصي بنجاح!');
+            }
+        }
+
+        function toggleDarkMode() {
+            elements.body.classList.toggle('dark-mode');
+            const isDark = elements.body.classList.contains('dark-mode');
+            state.darkMode = isDark;
+            localStorage.setItem('darkMode', isDark);
+            
+            const icon = elements.darkModeToggle.querySelector('i');
+            if (isDark) {
+                icon.className = 'ri-sun-line text-yellow-400';
+            } else {
+                icon.className = 'ri-moon-line text-gray-600';
+            }
+            
+            // Also update the settings toggle
+            elements.darkModeToggleSettings.checked = isDark;
+        }
+
+        function toggleDarkModeFromSettings() {
+            toggleDarkMode();
+        }
+
+        function renderDeletedTasks() {
+            elements.deletedTasksList.innerHTML = '';
+            
+            if (state.deletedTasks.length === 0) {
+                elements.emptyDeletedTasks.classList.remove('hidden');
+                return;
+            }
+            
+            elements.emptyDeletedTasks.classList.add('hidden');
+            
+            state.deletedTasks.forEach(task => {
+                const taskElement = document.createElement('div');
+                taskElement.className = `task-item bg-white rounded-lg p-4 shadow-sm border border-gray-100 priority-${task.priority}`;
+                
+                // Format deletion date
+                const deletedDate = new Date(task.deletedAt);
+                const deletedDateStr = `${deletedDate.getDate()}/${deletedDate.getMonth() + 1}/${deletedDate.getFullYear()}`;
+                
+                taskElement.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <div class="flex-1">
+                            <h3 class="task-title font-semibold text-gray-900 mb-1">${task.title}</h3>
+                            <p class="text-sm text-gray-600 mb-2">${task.description || 'لا يوجد وصف'}</p>
+                            <div class="flex items-center gap-4 text-xs text-gray-500">
+                                <span class="flex items-center gap-1">
+                                    <i class="ri-calendar-line"></i>
+                                    ${task.date}${task.time ? ` - ${task.time}` : ''}
+                                </span>
+                                <span class="flex items-center gap-1 text-red-500">
+                                    <i class="ri-delete-bin-line"></i>
+                                    محذوف في ${deletedDateStr}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button class="restore-task w-8 h-8 flex items-center justify-center rounded-lg bg-green-100 hover:bg-green-200 cursor-pointer">
+                                <i class="ri-arrow-go-back-line text-green-600 text-sm"></i>
+                            </button>
+                            <button class="permanent-delete-task w-8 h-8 flex items-center justify-center rounded-lg bg-red-100 hover:bg-red-200 cursor-pointer">
+                                <i class="ri-delete-bin-line text-red-600 text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                elements.deletedTasksList.appendChild(taskElement);
+            });
+            
+            // Add event listeners for deleted task actions
+            addDeletedTaskEventListeners();
+        }
+
+        function addDeletedTaskEventListeners() {
+            // Restore button event
+            const restoreButtons = document.querySelectorAll('.restore-task');
+            restoreButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const taskItem = this.closest('.task-item');
+                    const taskTitle = taskItem.querySelector('.task-title').textContent;
+                    const taskIndex = state.deletedTasks.findIndex(t => t.title === taskTitle);
+                    
+                    if (taskIndex !== -1) {
+                        const restoredTask = state.deletedTasks.splice(taskIndex, 1)[0];
+                        // Remove deletion date before restoring
+                        delete restoredTask.deletedAt;
+                        state.tasks.push(restoredTask);
+                        
+                        saveData();
+                        renderDeletedTasks();
+                        renderTasks();
+                        updateStats();
+                        showNotification('تم استعادة المهمة بنجاح!');
+                    }
+                });
+            });
+            
+            // Permanent delete button event
+            const permanentDeleteButtons = document.querySelectorAll('.permanent-delete-task');
+            permanentDeleteButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const taskItem = this.closest('.task-item');
+                    const taskTitle = taskItem.querySelector('.task-title').textContent;
+                    const taskIndex = state.deletedTasks.findIndex(t => t.title === taskTitle);
+                    
+                    if (taskIndex !== -1) {
+                        state.deletedTasks.splice(taskIndex, 1);
+                        saveData();
+                        renderDeletedTasks();
+                        showNotification('تم حذف المهمة نهائياً!');
+                    }
+                });
+            });
+        }
+
+        function handleLogout() {
+            if (confirm('هل تريد حقاً تسجيل الخروج؟')) {
+                // Clear user data
+                localStorage.removeItem('hasCompletedOnboarding');
+                localStorage.removeItem('hasCompletedProfile');
+                localStorage.removeItem('appData');
+                
+                // Reload the page to restart the app
+                location.reload();
+            }
+        }
+
+        function showNotification(message) {
+            elements.notificationText.textContent = message;
+            elements.notification.classList.add('show');
+            setTimeout(() => {
+                elements.notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function saveData() {
+            const appData = {
+                tasks: state.tasks,
+                deletedTasks: state.deletedTasks,
+                userProfile: state.userProfile
+            };
+            localStorage.setItem('appData', JSON.stringify(appData));
+        }
+
+        function loadData() {
+            const savedData = localStorage.getItem('appData');
+            if (savedData) {
+                const appData = JSON.parse(savedData);
+                state.tasks = appData.tasks || [];
+                state.deletedTasks = appData.deletedTasks || [];
+                state.userProfile = appData.userProfile || {};
+            }
+        }
+
+        function updateUI() {
+            renderTasks();
+            updateStats();
+            updateStatistics();
+            renderCalendar();
+            renderDeletedTasks();
+            updateProfileInSettings();
+        }
+    </script>
+</body>
+</html>
